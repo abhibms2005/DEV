@@ -94,10 +94,25 @@ export const api = {
     return resp.data;
   },
 
-  // Export URLs
+  // Export URLs & Blob downloaders
   getExportCsvUrl: (sessionId) => `${API_BASE_URL}/dataset/${sessionId}/export/csv`,
   getExportExcelUrl: (sessionId) => `${API_BASE_URL}/dataset/${sessionId}/export/excel`,
   getExportReportUrl: (sessionId) => `${API_BASE_URL}/dataset/${sessionId}/export/report`,
+
+  downloadExportCsv: async (sessionId) => {
+    const resp = await apiClient.get(`/dataset/${sessionId}/export/csv`, { responseType: 'blob' });
+    return resp.data;
+  },
+
+  downloadExportExcel: async (sessionId) => {
+    const resp = await apiClient.get(`/dataset/${sessionId}/export/excel`, { responseType: 'blob' });
+    return resp.data;
+  },
+
+  getExportReportHtml: async (sessionId) => {
+    const resp = await apiClient.get(`/dataset/${sessionId}/export/report`, { responseType: 'text' });
+    return resp.data;
+  },
 };
 
 export default apiClient;

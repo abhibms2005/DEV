@@ -3,6 +3,7 @@ import uuid
 from pathlib import Path
 import pandas as pd
 from typing import Optional, List, Dict, Any
+from urllib.parse import quote
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, JSONResponse, HTMLResponse
@@ -334,6 +335,11 @@ def get_summary(session_id: str):
     summary = generate_insights_summary(df, col_types, history)
     return sanitize_for_json({"summary": summary})
 
+def _content_disposition(filename: str) -> str:
+    safe_ascii = filename.replace('"', "").replace("\r", "").replace("\n", "")
+    encoded = quote(filename)
+    return f'attachment; filename="{safe_ascii}"; filename*=UTF-8\'\'{encoded}'
+
 @app.get("/api/dataset/{session_id}/export/csv")
 def export_csv(session_id: str):
     """
@@ -347,7 +353,7 @@ def export_csv(session_id: str):
     return Response(
         content=csv_bytes,
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=cleaned_{stem}.csv"}
+        headers={"Content-Disposition": _content_disposition(f"cleaned_{stem}.csv")}
     )
 
 @app.get("/api/dataset/{session_id}/export/excel")
@@ -367,7 +373,7 @@ def export_excel(session_id: str):
     return Response(
         content=output.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename=cleaned_{stem}.xlsx"}
+        headers={"Content-Disposition": _content_disposition(f"cleaned_{stem}.xlsx")}
     )
 
 @app.get("/api/dataset/{session_id}/export/report", response_class=HTMLResponse)
