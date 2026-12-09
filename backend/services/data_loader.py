@@ -43,7 +43,7 @@ def load_dataset(file_bytes: bytes, filename: str, sheet_name: Optional[str] = N
                 continue
         # Fallback with replacement errors if all strict fail
         bio.seek(0)
-        df = pd.read_csv(bio, encoding="latin1", errors="replace")
+        df = pd.read_csv(bio, encoding="latin1", encoding_errors="replace")
         df = clean_column_names(df)
         return df, "CSV (latin1-fallback)"
 

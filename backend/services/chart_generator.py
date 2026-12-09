@@ -126,36 +126,44 @@ def generate_automated_charts(df: pd.DataFrame, col_types: Dict[str, str]) -> Li
 
     # 4. Scatter Plots for Correlated Numeric Pairs
     if len(num_cols) >= 2:
-        clean_num_df = df[num_cols].apply(pd.to_numeric, errors='coerce').dropna()
-        if len(clean_num_df) > 5:
-            corr_mat = clean_num_df.corr().abs()
-            np.fill_diagonal(corr_mat.values, 0)
+        clean_num_df = df[num_cols].apply(pd.to_numeric, errors='coerce').replace([np.inf, -np.inf], np.nan)
+        valid_num_cols = [
+            c for c in num_cols
+            if clean_num_df[c].dropna().shape[0] > 5 and clean_num_df[c].std() > 0
+        ]
+        if len(valid_num_cols) >= 2:
+            corr_mat = clean_num_df[valid_num_cols].corr().abs().fillna(0.0)
+            corr_vals = corr_mat.to_numpy(copy=True)
+            np.fill_diagonal(corr_vals, 0.0)
+            corr_mat = pd.DataFrame(corr_vals, index=corr_mat.index, columns=corr_mat.columns)
             if corr_mat.max().max() > 0.2:
                 # Find strongest correlated pair
                 top_pair = corr_mat.unstack().idxmax()
                 c1, c2 = top_pair
-                scatter_spec = {
-                    "data": [{
-                        "x": clean_num_df[c1].tolist(),
-                        "y": clean_num_df[c2].tolist(),
-                        "mode": "markers",
-                        "type": "scatter",
-                        "marker": {"color": "#4f46e5", "size": 7, "opacity": 0.7}
-                    }],
-                    "layout": {
-                        **DEFAULT_LAYOUT,
-                        "title": {"text": f"{c1} vs. {c2}", "font": {"size": 14, "weight": 600}},
-                        "xaxis": {"title": c1, "gridcolor": "#f3f4f6"},
-                        "yaxis": {"title": c2, "gridcolor": "#f3f4f6"}
+                pair_df = clean_num_df[[c1, c2]].dropna()
+                if len(pair_df) > 2:
+                    scatter_spec = {
+                        "data": [{
+                            "x": pair_df[c1].tolist(),
+                            "y": pair_df[c2].tolist(),
+                            "mode": "markers",
+                            "type": "scatter",
+                            "marker": {"color": "#4f46e5", "size": 7, "opacity": 0.7}
+                        }],
+                        "layout": {
+                            **DEFAULT_LAYOUT,
+                            "title": {"text": f"{c1} vs. {c2}", "font": {"size": 14, "weight": 600}},
+                            "xaxis": {"title": c1, "gridcolor": "#f3f4f6"},
+                            "yaxis": {"title": c2, "gridcolor": "#f3f4f6"}
+                        }
                     }
-                }
-                charts.append({
-                    "id": f"scatter_{c1}_{c2}",
-                    "title": f"Correlation: {c1} vs {c2}",
-                    "category": "Relationship",
-                    "description": f"Scatter plot demonstrating the relationship and potential linear association between '{c1}' and '{c2}'.",
-                    "spec": sanitize_for_json(scatter_spec)
-                })
+                    charts.append({
+                        "id": f"scatter_{c1}_{c2}",
+                        "title": f"Correlation: {c1} vs {c2}",
+                        "category": "Relationship",
+                        "description": f"Scatter plot demonstrating the relationship and potential linear association between '{c1}' and '{c2}'.",
+                        "spec": sanitize_for_json(scatter_spec)
+                    })
 
     # 5. Categorical vs. Numeric Grouped Bar (Mean Comparison)
     if len(cat_cols) > 0 and len(num_cols) > 0:
